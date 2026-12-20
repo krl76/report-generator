@@ -676,6 +676,36 @@ def test_coursework_appendix_allows_consecutive_figures_without_prose(tmp_path: 
     assert any("Рисунок Б.2 — Экран 2" in t for t in texts)
 
 
+def test_coursework_h1_alignment_matches_methodology(tmp_path: Path):
+    work, docx = _make_two_section_sample(tmp_path)
+    md = work / "report.md"
+    md.write_text(
+        "# ВВЕДЕНИЕ\n\nТекст введения.\n\n"
+        "# 1 ПЕРВАЯ ГЛАВА\n\nТекст главы.\n\n"
+        "# ЗАКЛЮЧЕНИЕ\n\nИтоги.\n\n"
+        "# СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ\n\n"
+        "1. Источник.\n\n"
+        "# ПРИЛОЖЕНИЯ\n\nПриложение А Листинг кода\n",
+        encoding="utf-8",
+    )
+    replace_body(docx, md, _cw_tf(), work)
+    doc = Document(str(docx))
+    by_text = {p.text.strip(): p._element.find(qn("w:pPr")) for p in doc.paragraphs if p.text.strip()}
+
+    for left_h1 in ("ВВЕДЕНИЕ", "1 ПЕРВАЯ ГЛАВА", "ЗАКЛЮЧЕНИЕ", "ПРИЛОЖЕНИЯ"):
+        pPr = by_text[left_h1]
+        jc = pPr.find(qn("w:jc"))
+        assert jc is not None and jc.get(qn("w:val")) == "left", left_h1
+        ind = pPr.find(qn("w:ind"))
+        assert ind is not None and ind.get(qn("w:left")) == "709", left_h1
+
+    for center_h1 in ("СОДЕРЖАНИЕ", "СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ"):
+        pPr = by_text[center_h1]
+        jc = pPr.find(qn("w:jc"))
+        assert jc is not None and jc.get(qn("w:val")) == "center", center_h1
+
+
+
 
 
 

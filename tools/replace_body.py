@@ -473,6 +473,15 @@ def _is_unnumbered_heading(text: str) -> bool:
     return not re.match(r"^\d+", text.strip())
 
 
+def _is_centered_coursework_h1(text: str) -> bool:
+    t = " ".join(text.strip().upper().split())
+    return (
+        t in {"СОДЕРЖАНИЕ", "CONTENTS"}
+        or t.startswith("СПИСОК ИСПОЛЬЗОВАН")
+        or t.startswith("СПИСОК ИСПОЛЬЗУЕМ")
+    )
+
+
 def _heading_starts_new_page(text: str) -> bool:
     t = " ".join(text.strip().upper().split())
     if t in {"ЗАКЛЮЧЕНИЕ", "ПРИЛОЖЕНИЯ"}:
@@ -1201,9 +1210,14 @@ def replace_body(
                 elif in_bibliography or norm_h1 in {"ВВЕДЕНИЕ", "ЗАКЛЮЧЕНИЕ", "ПРИЛОЖЕНИЯ"}:
                     _set_section("")
                 unnumbered = _is_unnumbered_heading(block.text)
+                centered_h1 = (
+                    _is_centered_coursework_h1(block.text)
+                    if is_coursework
+                    else unnumbered
+                )
                 h_proto = (
                     _first_elem(proto.h1_center_p, proto.h1_p)
-                    if unnumbered
+                    if centered_h1
                     else proto.h1_p
                 )
                 keep_break = (
@@ -1220,9 +1234,10 @@ def replace_body(
                     bold=True,
                 )
                 _style_heading_run(elem, "36")
-                if unnumbered:
+                if centered_h1:
                     _center_p(elem)
                 elif is_coursework:
+                    _set_p_jc(elem, "left")
                     _set_p_indent(elem, left="709")
                     _set_p_spacing(elem, before="0", after="567")
                     _ensure_keep_next(elem)
